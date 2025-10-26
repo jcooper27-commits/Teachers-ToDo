@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sections To‑Do</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --bg:#f7f7f7; --card:#fff; --muted:#666; --border:#e6e6e6;
+    --pad:14px; --radius:14px; --shadow:0 6px 20px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial;background:var(--bg);color:#111}
+  header{position:sticky;top:0;background:#fff;padding:14px 16px;box-shadow:var(--shadow);z-index:10}
+  h1{margin:0;font-size:20px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .tabs button{padding:10px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:15px}
+  .tabs button.active{background:#111;color:#fff;border-color:#111}
+  main{padding:16px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:var(--pad)}
+  label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+  input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);font-size:16px;background:#fff}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:grid;gap:10px}
+  @media(min-width:700px){.row.two{grid-template-columns:1fr 1fr}}
+  .list{display:grid;gap:8px}
+  .task{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px}
+  .muted{color:var(--muted);font-size:12px}
+  .chipbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{border:1px solid var(--border);border-radius:999px;padding:6px 10px;background:#fff;font-size:13px}
+  .toolbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--border);padding:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;z-index:10}
+  .btn{padding:12px;border:1px solid var(--border);border-radius:12px;background:#fff;font-size:15px}
+  .btn.primary{background:#111;color:#fff;border-color:#111}
+  .section-item{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff}
+  .handle{font-size:18px;opacity:.6}
+  .calendar{user-select:none}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+  .cal-cell{background:#fff;border:1px solid var(--border);border-radius:10px;min-height:52px;padding:6px;font-size:12px;position:relative}
+  .cal-cell .d{font-weight:600}
+  .dot{width:6px;height:6px;border-radius:50%;background:#111;position:absolute;right:6px;bottom:6px}
+  .cal-head{display:flex;justify-content:space-between;align-items:center}
+  .cal-head button{border:1px solid var(--border);border-radius:10px;background:#fff;padding:6px 10px}
+  .selected{outline:2px solid #111}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sections To‑Do</h1>
+  <div class="tabs">
+    <button id="tabToday" class="active">Today</button>
+    <button id="tabCalendar">Calendar</button>
+    <button id="tabSections">Sections</button>
+  </div>
+</header>
+
+<main>
+  <!-- TODAY VIEW -->
+  <section id="viewToday" class="card">
+    <div class="row two">
+      <div>
+        <label for="quickTitle">Quick add</label>
+        <input id="quickTitle" placeholder="Task title">
+      </div>
+      <div>
+        <label for="quickSection">Section</label>
+        <select id="quickSection"></select>
+      </div>
+    </div>
+    <div class="row two" style="margin-top:10px;">
+      <div>
+        <label for="quickDue">Due date & time</label>
+        <input id="quickDue" type="datetime-local">
+      </div>
+      <div>
+        <label for="quickPriority">Priority</label>
+        <select id="quickPriority">
+          <option value="">None</option>
+          <option>Low</option><option>Medium</option><option>High</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <textarea id="quickNote" placeholder="Optional note…"></textarea>
+    </div>
+    <div class="chipbar">
+      <button class="chip" data-chip="today">Today</button>
+      <button class="chip" data-chip="tonight">Tonight</button>
+      <button class="chip" data-chip="tomorrow">Tomorrow</button>
+      <button class="chip" data-chip="week">This Week</button>
+    </div>
+    <div class="chipbar">
+      <button id="addQuick" class="btn primary">Add Task</button>
+      <button id="exportCSV" class="btn">Export CSV</button>
+      <button id="exportJSON" class="btn">Export JSON</button>
+    </div>
+  </section>
+
+  <section class="card" id="todayList">
+    <h3 style="margin:0 0 8px 0;">Due Today</h3>
+    <div class="list" id="todayTasks"><div class="muted">Nothing due today.</div></div>
+  </section>
+
+  <!-- CALENDAR VIEW -->
+  <section id="viewCalendar" class="card" style="display:none;">
+    <div class="calendar">
+      <div class="cal-head">
+        <button id="prevMonth">◀︎</button>
+        <div id="calTitle" style="font-weight:700;"></div>
+        <button id="nextMonth">▶︎</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="list" id="calDayList" style="margin-top:10px;"><div class="muted">Pick a day to see tasks.</div></div>
+    </div>
+  </section>
+
+  <!-- SECTIONS VIEW -->
+  <section id="viewSections" class="card" style="display:none;">
+    <div class="row two">
+      <div>
+        <label for="newSection">New section</label>
+        <input id="newSection" placeholder="e.g., School, Home, Parent Calls">
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button id="addSection" class="btn primary">Add Section</button>
+      </div>
+    </div>
+    <div class="list" id="sectionsList">
+      <div class="muted">No sections yet. Add your first one above.</div>
+    </div>
+  </section>
+</main>
+
+<div class="toolbar">
+  <button id="showAll" class="btn">All Tasks</button>
+  <button id="overdueBtn" class="btn">Overdue</button>
+  <button id="clearDone" class="btn">Clear Done</button>
+</div>
+
+<script>
+(function(){
+  const LS_SECTIONS = 'todo_sections_v1';
+  const LS_TASKS = 'todo_tasks_v1';
+
+  // --- Helpers ---
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const fmtDT = iso => new Date(iso).toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+  const todayISO = () => new Date().toISOString().slice(0,10);
+  const toLocalInput = (d) => { const x=new Date(d||Date.now()); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,16); };
+  const escapeHTML = s => s.replace(/[&<>\"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',\"'\":'&#039;' }[m]));
+
+  // --- Storage ---
+  function load(key, fallback){ try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } }
+  function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+  function ensureSeed() {
+    let secs = load(LS_SECTIONS, []);
+    if (!secs.length){ secs = ['School','Planning/Prep','Parent Calls','Home','Someday']; save(LS_SECTIONS, secs); }
+    save(LS_SECTIONS, secs);
+  }
+
+  function sections(){ return load(LS_SECTIONS, []); }
+  function tasks(){ return load(LS_TASKS, []); }
+  function setTasks(arr){ save(LS_TASKS, arr); }
+
+  // --- UI: Tabs ---
+  const tabToday = $('#tabToday'), tabCalendar = $('#tabCalendar'), tabSections = $('#tabSections');
+  const viewToday = $('#viewToday'), viewCalendar = $('#viewCalendar'), viewSections = $('#viewSections');
+  function show(which){
+    [tabToday, tabCalendar, tabSections].forEach(b=>b.classList.remove('active'));
+    [viewToday, viewCalendar, viewSections].forEach(v=>v.style.display='none');
+    if (which==='today'){ tabToday.classList.add('active'); viewToday.style.display='block'; $('#todayList').style.display='block'; }
+    if (which==='calendar'){ tabCalendar.classList.add('active'); viewCalendar.style.display='block'; $('#todayList').style.display='none'; }
+    if (which==='sections'){ tabSections.classList.add('active'); viewSections.style.display='block'; $('#todayList').style.display='none'; }
+  }
+  tabToday.addEventListener('click', ()=>show('today'));
+  tabCalendar.addEventListener('click', ()=>{ show('calendar'); renderCalendar(); });
+  tabSections.addEventListener('click', ()=>{ show('sections'); renderSections(); });
+
+  // --- Sections CRUD ---
+  const newSection = $('#newSection'), addSection = $('#addSection'), sectionsList = $('#sectionsList'), quickSection = $('#quickSection');
+  function renderSections(){
+    const secs = sections();
+    quickSection.innerHTML = '';
+    sectionsList.innerHTML='';
+    if (!secs.length){ sectionsList.innerHTML = '<div class="muted">No sections yet. Add your first one above.</div>'; }
+    secs.forEach((name, idx)=>{
+      const row = document.createElement('div');
+      row.className = 'section-item';
+      row.innerHTML = `
+        <span class="handle">≡</span>
+        <input data-i="${idx}" value="${escapeHTML(name)}" />
+        <button class="btn" data-act="rename" data-i="${idx}">Rename</button>
+        <button class="btn" data-act="delete" data-i="${idx}">Delete</button>
+      `;
+      sectionsList.appendChild(row);
+      const opt = document.createElement('option'); opt.value=name; opt.textContent=name; quickSection.appendChild(opt);
+    });
+
+    sectionsList.querySelectorAll('[data-act="delete"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const i = Number(btn.dataset.i);
+        const secs = sections(); const name = secs[i];
+        if (!confirm(`Delete section "${name}"? Tasks remain but will be unassigned.`)) return;
+        secs.splice(i,1); save(LS_SECTIONS, secs);
+        // orphan tasks
+        const arr = tasks(); arr.forEach(t=>{ if (t.section===name) t.section=''; }); setTasks(arr);
+        renderSections(); renderToday();
+      });
+    });
+    sectionsList.querySelectorAll('[data-act="rename"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const i = Number(btn.dataset.i);
+        const input = sectionsList.querySelector(`input[data-i="${i}"]`);
+        const val = input.value.trim(); if (!val) return;
+        const secs = sections(); secs[i]=val; save(LS_SECTIONS, secs);
+        const arr = tasks().map(t=> t.section===secs[i]? {...t, section:val } : t );
+        setTasks(arr); renderSections(); renderToday(); renderCalendar();
+      });
+    });
+  }
+  addSection.addEventListener('click', ()=>{
+    const name = newSection.value.trim(); if (!name) return;
+    const secs = sections(); if (secs.includes(name)) { alert('Section already exists.'); return; }
+    secs.push(name); save(LS_SECTIONS, secs); newSection.value=''; renderSections();
+  });
+
+  // --- Quick add ---
+  const quickTitle = $('#quickTitle'), quickDue = $('#quickDue'), quickPriority = $('#quickPriority'), quickNote = $('#quickNote');
+  quickDue.value = toLocalInput(new Date());
+  $$('.chip[data-chip]').forEach(c=> c.addEventListener('click', ()=>{
+    const now = new Date();
+    if (c.dataset.chip==='today'){ quickDue.value = toLocalInput(now); }
+    if (c.dataset.chip==='tonight'){ now.setHours(20,0,0,0); quickDue.value = toLocalInput(now); }
+    if (c.dataset.chip==='tomorrow'){ now.setDate(now.getDate()+1); now.setHours(8,0,0,0); quickDue.value = toLocalInput(now); }
+    if (c.dataset.chip==='week'){
+      const d = new Date(); const day = d.getDay(); const delta = (5 - day + 7) % 7; d.setDate(d.getDate()+delta); d.setHours(15,0,0,0);
+      quickDue.value = toLocalInput(d);
+    }
+  }));
+  $('#addQuick').addEventListener('click', ()=>{
+    const title = quickTitle.value.trim(); if (!title) return;
+    const t = {
+      id: crypto.randomUUID(),
+      title,
+      section: quickSection.value || '',
+      due: new Date(quickDue.value || Date.now()).toISOString(),
+      note: quickNote.value.trim(),
+      priority: quickPriority.value || '',
+      done: false,
+      created: new Date().toISOString()
+    };
+    const arr = tasks(); arr.unshift(t); setTasks(arr);
+    quickTitle.value=''; quickNote.value='';
+    renderToday(); renderCalendar();
+  });
+
+  // --- Today & All lists ---
+  function taskCard(t){
+    const div = document.createElement('div');
+    div.className = 'task';
+    div.innerHTML = `
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" ${t.done?'checked':''} data-id="${t.id}" data-act="toggle">
+        <div style="flex:1;">
+          <div style="font-weight:600">${escapeHTML(t.title)}</div>
+          <div class="muted">${t.section ? escapeHTML(t.section)+' · ' : ''}${t.due ? escapeHTML(fmtDT(t.due)) : ''}${t.priority? ' · '+escapeHTML(t.priority):''}</div>
+          ${t.note? `<div style="margin-top:6px">${escapeHTML(t.note)}</div>`:''}
+        </div>
+        <button class="btn" data-act="edit" data-id="${t.id}">Edit</button>
+        <button class="btn" data-act="move" data-id="${t.id}">Move</button>
+        <button class="btn" data-act="delete" data-id="${t.id}">Delete</button>
+      </div>
+    `;
+    // actions
+    div.querySelector('[data-act="toggle"]').addEventListener('change', (e)=>{
+      const arr = tasks(); const i = arr.findIndex(x=>x.id===t.id); if (i<0) return;
+      arr[i].done = e.target.checked; setTasks(arr); renderToday(); renderCalendar();
+    });
+    div.querySelector('[data-act="delete"]').addEventListener('click', ()=>{
+      if (!confirm('Delete task?')) return;
+      const arr = tasks().filter(x=>x.id!==t.id); setTasks(arr); renderToday(); renderCalendar();
+    });
+    div.querySelector('[data-act="move"]').addEventListener('click', ()=>{
+      const secs = sections(); const next = prompt('Move to which section? \n'+secs.join(' | '), t.section);
+      if (next==null) return;
+      const arr = tasks(); const i = arr.findIndex(x=>x.id===t.id); if (i<0) return;
+      arr[i].section = next; setTasks(arr); renderToday(); renderCalendar();
+    });
+    div.querySelector('[data-act="edit"]').addEventListener('click', ()=>{
+      const title = prompt('Edit title', t.title); if (title==null) return;
+      const due = prompt('Edit due (YYYY-MM-DD HH:MM)', t.due ? new Date(t.due).toISOString().slice(0,16).replace('T',' ') : '');
+      const note = prompt('Edit note', t.note||'');
+      const priority = prompt('Priority (None/Low/Medium/High)', t.priority||'');
+      const arr = tasks(); const i = arr.findIndex(x=>x.id===t.id); if (i<0) return;
+      arr[i].title = title.trim()||arr[i].title;
+      if (due){ const d = new Date(due.replace(' ','T')); arr[i].due = d.toISOString(); }
+      arr[i].note = note||''; arr[i].priority = priority||'';
+      setTasks(arr); renderToday(); renderCalendar();
+    });
+    return div;
+  }
+
+  const todayTasks = $('#todayTasks');
+  function renderToday(){
+    const arr = tasks().filter(t=> !t.done && t.due && t.due.slice(0,10)===todayISO());
+    todayTasks.innerHTML='';
+    if (!arr.length){ todayTasks.innerHTML = '<div class="muted">Nothing due today.</div>'; return; }
+    arr.sort((a,b)=> (a.due||'').localeCompare(b.due||''));
+    arr.forEach(t=> todayTasks.appendChild(taskCard(t)));
+  }
+
+  // --- Footer actions ---
+  $('#showAll').addEventListener('click', ()=>{
+    const arr = tasks();
+    const box = document.createElement('div');
+    box.className='card'; box.style.position='fixed'; box.style.bottom='70px'; box.style.left='10px'; box.style.right='10px'; box.style.maxHeight='60vh'; box.style.overflow='auto'; box.style.zIndex='99'; box.style.background='#fff'; box.style.padding='12px'; box.style.border='1px solid var(--border)'; box.style.borderRadius='12px';
+    const close = '<div style="text-align:right;margin-bottom:8px;"><button id="xall" class="btn">Close</button></div>';
+    const list = document.createElement('div'); list.className='list';
+    arr.forEach(t=> list.appendChild(taskCard(t)));
+    box.innerHTML = close; box.appendChild(list); document.body.appendChild(box);
+    $('#xall').addEventListener('click', ()=> box.remove());
+  });
+  $('#overdueBtn').addEventListener('click', ()=>{
+    const nowDay = todayISO();
+    const arr = tasks().filter(t=> !t.done && t.due && t.due.slice(0,10)<nowDay);
+    alert(arr.length ? `${arr.length} overdue task(s).` : 'No overdue tasks.');
+  });
+  $('#clearDone').addEventListener('click', ()=>{
+    if (!confirm('Delete all completed tasks?')) return;
+    const arr = tasks().filter(t=>!t.done); setTasks(arr); renderToday(); renderCalendar();
+  });
+  $('#exportCSV').addEventListener('click', ()=>{
+    const arr = tasks();
+    const header = ['title','section','due','priority','note','done','created'];
+    const csv = [header.join(',')].concat(arr.map(t=> header.map(k=>{
+      const v = t[k]==null?'':String(t[k]).replace(/"/g,'""');
+      return /[",\n]/.test(v) ? `"${v}"` : v;
+    }).join(','))).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='tasks.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+  $('#exportJSON').addEventListener('click', ()=>{
+    const data = JSON.stringify(tasks(), null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='tasks.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  // --- Calendar ---
+  const calTitle = $('#calTitle'), calGrid = $('#calGrid'), calDayList = $('#calDayList');
+  let calRef = new Date(); calRef.setDate(1);
+  function monthDays(y,m){ return new Date(y, m+1, 0).getDate(); }
+  function renderCalendar(){
+    const y = calRef.getFullYear(), m = calRef.getMonth();
+    calTitle.textContent = calRef.toLocaleString([], {month:'long', year:'numeric'});
+    calGrid.innerHTML='';
+    const firstDOW = new Date(y,m,1).getDay(); // 0=Sun
+    const days = monthDays(y,m);
+    const arr = tasks().filter(t=>!t.done && t.due);
+    const byDay = {};
+    arr.forEach(t=>{ const key = t.due.slice(0,10); (byDay[key] ||= []).push(t); });
+
+    for (let i=0;i<firstDOW;i++){ const pad=document.createElement('div'); calGrid.appendChild(pad); }
+    for (let d=1; d<=days; d++){
+      const cell = document.createElement('div'); cell.className='cal-cell';
+      const key = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      cell.innerHTML = `<div class="d">${d}</div>`;
+      if (byDay[key] && byDay[key].length){
+        const dot=document.createElement('div'); dot.className='dot'; cell.appendChild(dot);
+      }
+      if (key === todayISO()) cell.classList.add('selected');
+      cell.addEventListener('click', ()=>{
+        $$('.cal-cell').forEach(c=>c.classList.remove('selected'));
+        cell.classList.add('selected');
+        renderDayList(key, byDay[key]||[]);
+      });
+      calGrid.appendChild(cell);
+    }
+    // initialize day list to today (if in same month) else first day with tasks
+    const todayKey = todayISO();
+    if (todayKey.slice(0,7) === `${y}-${String(m+1).padStart(2,'0')}` && byDay[todayKey]){
+      renderDayList(todayKey, byDay[todayKey]);
+    } else {
+      const firstKey = Object.keys(byDay).filter(k=>k.startsWith(`${y}-${String(m+1).padStart(2,'0')}`)).sort()[0];
+      if (firstKey) renderDayList(firstKey, byDay[firstKey]); else calDayList.innerHTML='<div class="muted">No tasks this month.</div>';
+    }
+  }
+  function renderDayList(key, items){
+    calDayList.innerHTML = `<div style="font-weight:700;margin-bottom:6px;">${key}</div>`;
+    if (!items.length){ calDayList.innerHTML += '<div class="muted">No tasks.</div>'; return; }
+    items.sort((a,b)=> (a.due||'').localeCompare(b.due||''));
+    const list = document.createElement('div'); list.className='list';
+    items.forEach(t=> list.appendChild(taskCard(t)));
+    calDayList.appendChild(list);
+  }
+  $('#prevMonth').addEventListener('click', ()=>{ calRef.setMonth(calRef.getMonth()-1); renderCalendar(); });
+  $('#nextMonth').addEventListener('click', ()=>{ calRef.setMonth(calRef.getMonth()+1); renderCalendar(); });
+
+  // --- Init ---
+  ensureSeed();
+  renderSections();
+  renderToday();
+})();
+</script>
+<script>
+// Register SW for offline caching
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+}
+</script>
+</body>
+</html>
